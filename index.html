@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เขียนคำอวยพรวันเกิดให้ฉันหน่อยนะ! 🎉</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Prompt', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* หน้าจอที่ 1: หน้าให้เพื่อนกรอกอวยพร */
+        .setup-container {
+            background: rgba(255, 255, 255, 0.93);
+            padding: 35px 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            text-align: center;
+            max-width: 450px;
+            width: 90%;
+            z-index: 10;
+            transition: all 0.5s ease;
+        }
+
+        .avatar-area {
+            font-size: 50px;
+            margin-bottom: 10px;
+        }
+
+        .setup-container h2 {
+            color: #4a69bd;
+            margin-bottom: 5px;
+            font-size: 24px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            margin-bottom: 18px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: #444;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .input-group input, .input-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #cbd5e1;
+            border-radius: 12px;
+            outline: none;
+            font-size: 16px;
+            background-color: #f8fafc;
+            transition: 0.2s;
+        }
+
+        .input-group input:focus, .input-group textarea:focus {
+            border-color: #4a69bd;
+            background-color: #fff;
+        }
+
+        button {
+            background: linear-gradient(45deg, #4a69bd, #60a5fa);
+            color: white;
+            border: none;
+            padding: 14px 25px;
+            font-size: 18px;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(74, 105, 189, 0.4);
+            transition: 0.2s;
+            width: 100%;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(74, 105, 189, 0.6);
+        }
+
+        /* หน้าจอที่ 2: หน้าจอขอบคุณหลังจากส่งคำอวยพร */
+        .card-container {
+            display: none;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 30px 25px;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+            max-width: 450px;
+            width: 90%;
+            backdrop-filter: blur(10px);
+            z-index: 10;
+            animation: popUp 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 4px dashed #60a5fa;
+        }
+
+        @keyframes popUp {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .heart {
+            font-size: 50px;
+            animation: pulse 1.5s infinite;
+            margin-bottom: 10px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+
+        .card-container h1 {
+            color: #0e8040;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .thankyou-text {
+            color: #334155;
+            font-size: 16px;
+            font-weight: bold;
+            line-height: 1.6;
+            margin-top: 15px;
+        }
+
+        /* Canvas สำหรับจุดพลุและของตกแต่ง */
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <form id="wishForm" onsubmit="sendWish(event)">
+        <!-- หน้าจอให้เพื่อนกรอกคำอวยพร -->
+        <div class="setup-container" id="setupScreen">
+            <div class="avatar-area">🎂</div>
+            <h2>วันนี้วันเกิดของปลื้มเอง 🎈</h2>
+            <p class="subtitle">เขียนคำอวยพรให้ฉันหน่อยสิ เดี๋ยวเปิดเพลงกับจุดพลุให้ดู!</p>
+            
+            <div class="input-group">
+                <label>คุณคือใคร (ชื่อของคุณ):</label>
+                <input type="text" id="senderName" name="จากเพื่อนชื่อ" placeholder="เช่น เพื่อนสนิท, น้องอ้น, เดาดูกูใคร" required>
+            </div>
+            <div class="input-group">
+                <label>คำอวยพรถึงฉัน:</label>
+                <textarea id="wishText" name="คำอวยพร" rows="4" placeholder="สุขสันต์วันเกิดนะ! ขอให้ปีนี้มีความสุขมากๆ ร่ำรวย ยิ้มเยอะๆ นะ..." required></textarea>
+            </div>
+            <button type="submit" onmousedown="unlockAudio()" ontouchstart="unlockAudio()">ส่งคำอวยพรและจุดพลุ! ✨</button>
+        </div>
+    </form>
+
+    <!-- หน้าจอแสดงการขอบคุณหลังจากส่งคำอวยพรสำเร็จ -->
+    <div class="card-container" id="cardScreen">
+        <div class="heart">💝</div>
+        <h1>ส่งคำอวยพรเรียบร้อยแล้ว!</h1>
+        
+        <!-- แก้ไขให้เรียกไฟล์รูปภาพออนไลน์ตรงนี้ครับ -->
+        <img src="c:\Users\phxmd\Pictures\b0cdaf7d-3cde-4dd0-857e-d5c5048a89ec.jpg" alt="Birthday Image" style="width: 100%; max-width: 220px; border-radius: 15px; margin: 10px 0; box-shadow: 0 4px 12px rgba(0,0,0,0.15); border: 3px solid #fff;">
+        
+        <p class="thankyou-text">ขอบคุณสำหรับคำอวยพรนะ ขอให้สิ่งดีๆ ย้อนกลับไปหาเธอเช่นกันจ้า! 🌟</p>
+    </div>
+
+    <!-- เอฟเฟกต์พลุและของตกแต่ง -->
+    <canvas id="celebrationCanvas"></canvas>
+
+    <!-- เพลงบรรเลงฉลองน่ารักๆ -->
+    <audio id="bgMusic" loop preload="auto">
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" type="audio/mp3">
+    </audio>
+
+    <script>
+        const YOUR_EMAIL = "my-birthday-thinkrmorinthr@gmail.com";
+
+        // ระบบฉลอง (พลุ + ลูกโป่ง + กระดาษสี)
+        const canvas = document.getElementById('celebrationCanvas');
+        const ctx = canvas.getContext('2d');
+        let fireworks = [];
+        let particles = [];
+        let balloons = [];
+        let confettis = [];
+        let isCelebrating = false;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // 1. คลาสพลุ
+        class Firework {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height;
+                this.targetY = Math.random() * (canvas.height * 0.4) + 60;
+                this.speed = 5 + Math.random() * 4;
+                this.color = `hsl(${Math.random() * 360}, 100%, 60%)`;
+                this.alive = true;
+            }
+            update() {
+                this.y -= this.speed;
+                if (this.y <= this.targetY) {
+                    createParticles(this.x, this.y, this.color);
+                    this.alive = false;
+                }
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 1 + Math.random() * 6;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.alpha = 1;
+                this.decay = 0.01 + Math.random() * 0.02;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.05;
+                this.alpha -= this.decay;
+                return this.alpha > 0;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 60; i++) {
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        // 2. คลาสลูกโป่ง (ลอยจากล่างขึ้นบน)
+        class Balloon {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height + 50;
+                this.radius = 15 + Math.random() * 15;
+                this.speed = 1 + Math.random() * 2;
+                this.color = `hsl(${Math.random() * 360}, 85%, 65%)`;
+                this.swingSpeed = 0.02 + Math.random() * 0.03;
+                this.swingRange = 1 + Math.random() * 2;
+                this.angle = Math.random() * 100;
+            }
+            update() {
+                this.y -= this.speed;
+                this.angle += this.swingSpeed;
+                this.x += Math.sin(this.angle) * this.swingRange;
+                return this.y > -100;
+            }
+            draw() {
+                ctx.save();
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.ellipse(this.x, this.y, this.radius * 0.85, this.radius, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y + this.radius);
+                ctx.lineTo(this.x - 4, this.y + this.radius + 6);
+                ctx.lineTo(this.x + 4, this.y + this.radius + 6);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.strokeStyle = "rgba(100,100,100,0.4)";
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y + this.radius + 6);
+                ctx.bezierCurveTo(this.x - 5, this.y + this.radius + 20, this.x + 5, this.y + this.radius + 35, this.x, this.y + this.radius + 50);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        // 3. คลาสเศษกระดาษสี (โปรยจากบนลงล่าง)
+        class Confetti {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = -20;
+                this.size = 6 + Math.random() * 6;
+                this.speed = 2 + Math.random() * 3;
+                this.color = `hsl(${Math.random() * 360}, 90%, 60%)`;
+                this.rotation = Math.random() * 360;
+                this.rotationSpeed = Math.random() * 4 - 2;
+                this.vx = Math.random() * 2 - 1;
+            }
+            update() {
+                this.y += this.speed;
+                this.x += this.vx;
+                this.rotation += this.rotationSpeed;
+                return this.y < canvas.height + 20;
+            }
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation * Math.PI / 180);
+                ctx.fillStyle = this.color;
+                if(this.size > 9) {
+                    ctx.fillRect(-this.size/2, -this.size/2, this.size, this.size);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.size/2, 0, Math.PI*2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        function loop() {
+            if (!isCelebrating) return;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (Math.random() < 0.03) fireworks.push(new Firework());
+            if (Math.random() < 0.02) balloons.push(new Balloon());
+            if (Math.random() < 0.10) confettis.push(new Confetti());
+
+            fireworks = fireworks.filter(f => {
+                f.update();
+                if (f.alive) f.draw();
+                return f.alive;
+            });
+
+            particles = particles.filter(p => {
+                const alive = p.update();
+                if (alive) p.draw();
+                return alive;
+            });
+
+            balloons = balloons.filter(b => {
+                const alive = b.update();
+                if (alive) b.draw();
+                return alive;
+            });
+
+            confettis = confettis.filter(c => {
+                const alive = c.update();
+                if (alive) c.draw();
+                return alive;
+            });
+
+            requestAnimationFrame(loop);
+        }
+
+        let isAudioUnlocked = false;
+        function unlockAudio() {
+            if (isAudioUnlocked) return;
+            const audio = document.getElementById('bgMusic');
+            audio.play().then(() => {
+                audio.pause();
+                audio.currentTime = 0;
+                isAudioUnlocked = true;
+            }).catch(e => console.log("Audio target unlocked."));
+        }
+
+        function sendWish(event) {
+            event.preventDefault();
+
+            const name = document.getElementById('senderName').value.trim();
+            const wish = document.getElementById('wishText').value.trim();
+            
+            document.getElementById('wishForm').style.display = 'none';
+            document.getElementById('cardScreen').style.display = 'block';
+            
+            isCelebrating = true;
+            loop();
+
+            const audio = document.getElementById('bgMusic');
+            audio.currentTime = 0;
+            const playPromise = audio.play();
+            
+            if (playPromise !== undefined) {
+                playPromise.then(() => {
+                    console.log("Music is now playing!");
+                }).catch(error => {
+                    audio.muted = true;
+                    audio.play().then(() => {
+                        setTimeout(() => { audio.muted = false; }, 50);
+                    });
+                });
+            }
+
+            if(YOUR_EMAIL.includes("@")) {
+                fetch(`https://formsubmit.co/ajax/${YOUR_EMAIL}`, {
+                    method: "POST",
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        "จากเพื่อนชื่อ": name,
+                        "คำอวยพรวันเกิด": wish
+                    })
+                })
+                .then(response => response.json())
+                .then(data => console.log("ส่งสำเร็จ:", data))
+                .catch(error => console.error("ข้อผิดพลาด:", error));
+            }
+        }
+    </script>
+</body>
+</html>
